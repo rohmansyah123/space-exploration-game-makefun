@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Starfall Survey — a gravity-slingshot survey of five uncharted systems</title>
+<link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <div id="hud-top">
+    <div class="stat"><span class="label">DATA</span><span id="stat-data" class="value">0</span></div>
+    <div class="stat"><span class="label">SCORE</span><span id="stat-score" class="value">0</span></div>
+    <div class="stat wide"><span class="label">SYSTEM</span><span id="stat-system" class="value">1/5 · KEPLER VERGE</span></div>
+    <div class="stat"><span class="label">TIME</span><span id="stat-time" class="value">00:00</span></div>
+    <div class="bar-group">
+      <div class="bar-row"><span class="label">FUEL</span><div class="bar"><div id="fuel-bar" class="fill fuel"></div></div><span id="fuel-text" class="value small">100%</span></div>
+      <div class="bar-row"><span class="label">HULL</span><div class="bar"><div id="hull-bar" class="fill hull"></div></div><span id="hull-text" class="value small">100%</span></div>
+    </div>
+  </div>
+
+  <div id="log-panel">
+    <div class="log-title">SURVEY LOG</div>
+    <ul id="log-list"></ul>
+  </div>
+
+  <div id="hint"></div>
+
+  <div id="shop" class="hidden">
+    <div class="shop-title">WAYSTATION SUPPLY — press 1 / 2 / 3</div>
+    <div class="shop-item" data-upgrade="tank">
+      <span class="shop-key">1</span><span class="shop-name">EXTENDED TANKS</span><span class="shop-desc">+50 max fuel</span><span class="shop-cost">150 DATA</span>
+    </div>
+    <div class="shop-item" data-upgrade="scanner">
+      <span class="shop-key">2</span><span class="shop-name">RAPID SCANNER</span><span class="shop-desc">Scan 60% faster</span><span class="shop-cost">200 DATA</span>
+    </div>
+    <div class="shop-item" data-upgrade="shield">
+      <span class="shop-key">3</span><span class="shop-name">ABLATIVE SHIELD</span><span class="shop-desc">Asteroid hits hurt half</span><span class="shop-cost">250 DATA</span>
+    </div>
+  </div>
+
+  <button id="btn-scan">SCAN</button>
+
+  <div id="screen-title" class="screen">
+    <div class="panel">
+      <div class="kicker">MAKE.FUN · BEST SPACE EXPLORATION GAME</div>
+      <h1>STARFALL<br>SURVEY</h1>
+      <p class="tagline">Five uncharted systems. One survey ship. Ride the gravity wells, catalogue
+      every world, and warp home before your fuel — or your hull — runs out.</p>
+      <div class="controls">
+        <div><b>WASD / ←↑→↓</b> thrust &nbsp;·&nbsp; <b>SPACE</b> hold to scan</div>
+        <div><b>Mouse</b> hold to scan &nbsp;·&nbsp; <b>1 / 2 / 3</b> buy upgrades at the station</div>
+        <div><b>P</b> pause &nbsp;·&nbsp; <b>M</b> mute &nbsp;·&nbsp; <b>ENTER</b> launch</div>
+      </div>
+      <p class="tip">Slingshot past the star or a gas giant for a speed boost and +25 data.
+      Skim a gas giant to scoop fuel. Survey everything, then fly into the warp gate.</p>
+      <button id="btn-start" class="big-btn">LAUNCH SURVEY</button>
+      <div id="title-best" class="best"></div>
+    </div>
+  </div>
+
+  <div id="screen-pause" class="screen hidden">
+    <div class="panel">
+      <h2>PAUSED</h2>
+      <p class="tagline">The survey waits. Press P or ENTER to keep flying.</p>
+    </div>
+  </div>
+
+  <div id="screen-gameover" class="screen hidden">
+    <div class="panel">
+      <h2>SURVEY LOST</h2>
+      <p id="gameover-reason" class="tagline"></p>
+      <p id="gameover-stats" class="stats"></p>
+      <button id="btn-retry" class="big-btn">FLY AGAIN</button>
+      <p class="tip">Press ENTER to restart.</p>
+    </div>
+  </div>
+
+  <div id="screen-victory" class="screen hidden">
+    <div class="panel">
+      <h2>CATALOGUE COMPLETE</h2>
+      <p class="tagline">All five systems surveyed. The Meridian warps home with a full catalogue —
+      every world, every anomaly, every secret the dark was keeping.</p>
+      <p id="victory-stats" class="stats"></p>
+      <button id="btn-again" class="big-btn">SURVEY AGAIN</button>
+      <p class="tip">Press ENTER to fly a new campaign.</p>
+    </div>
+  </div>
+
+  <div id="selftest"></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+<script>
+  // The big buttons are plain DOM: they start the game the same way ENTER does.
+  document.getElementById('btn-start').addEventListener('click', () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' }));
+  });
+  document.getElementById('btn-retry').addEventListener('click', () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' }));
+  });
+  document.getElementById('btn-again').addEventListener('click', () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' }));
+  });
+</script>
+</body>
+</html>

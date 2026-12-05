@@ -1,0 +1,227 @@
+/* Starfall Survey interface: a dark glass HUD over the canvas. The canvas draws the world;
+   this file draws the chrome around it. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: #02040a;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #e8f0fa;
+}
+
+#stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game {
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  display: block;
+  background: #04060f;
+}
+
+.hidden { display: none !important; }
+
+/* ---- top bar ---- */
+#hud-top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  background: linear-gradient(180deg, rgba(2,6,16,0.85), rgba(2,6,16,0));
+  pointer-events: none;
+  z-index: 5;
+}
+
+.stat { display: flex; flex-direction: column; min-width: 64px; }
+.stat.wide { min-width: 220px; }
+.label { font-size: 10px; letter-spacing: 0.18em; color: #8fb4d8; }
+.value { font-size: 20px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.value.small { font-size: 13px; }
+
+.bar-group { margin-left: auto; display: flex; flex-direction: column; gap: 6px; width: 240px; }
+.bar-row { display: flex; align-items: center; gap: 8px; }
+.bar-row .label { width: 34px; }
+.bar { flex: 1; height: 10px; background: rgba(255,255,255,0.14); border-radius: 5px; overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 5px; transition: width 0.15s linear; }
+.fill.fuel { background: linear-gradient(90deg, #ffb347, #ffd76a); }
+.fill.hull { background: linear-gradient(90deg, #3fae6a, #7dff9a); }
+.fill.low { background: linear-gradient(90deg, #c43c1e, #ff7a3c); }
+
+/* ---- survey log ---- */
+#log-panel {
+  position: absolute;
+  top: 74px;
+  right: 14px;
+  width: 300px;
+  max-height: 260px;
+  overflow: hidden;
+  background: rgba(4, 10, 24, 0.66);
+  border: 1px solid rgba(140, 180, 230, 0.25);
+  border-radius: 8px;
+  padding: 8px 10px;
+  pointer-events: none;
+  z-index: 5;
+}
+.log-title { font-size: 10px; letter-spacing: 0.2em; color: #8fb4d8; margin-bottom: 6px; }
+#log-list { list-style: none; }
+#log-list li {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #d5e4f5;
+  padding: 3px 0;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+#log-list li:first-child { border-top: none; }
+#log-list li.log-good { color: #9fe8b4; }
+#log-list li.log-bad { color: #ff9a8a; }
+#log-list li.log-warn { color: #ffd76a; }
+
+/* ---- hint line ---- */
+#hint {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 80%;
+  text-align: center;
+  font-size: 14px;
+  color: #cfe0f5;
+  background: rgba(4, 10, 24, 0.66);
+  border: 1px solid rgba(140, 180, 230, 0.22);
+  border-radius: 20px;
+  padding: 7px 16px;
+  pointer-events: none;
+  z-index: 5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hint:empty { display: none; }
+#hint.warn { color: #ffb0a0; border-color: rgba(255, 122, 60, 0.5); }
+
+/* ---- dockside shop ---- */
+#shop {
+  position: absolute;
+  bottom: 64px;
+  left: 14px;
+  width: 330px;
+  background: rgba(4, 10, 24, 0.8);
+  border: 1px solid rgba(255, 215, 106, 0.4);
+  border-radius: 8px;
+  padding: 10px 12px;
+  z-index: 5;
+}
+.shop-title { font-size: 11px; letter-spacing: 0.16em; color: #ffd76a; margin-bottom: 8px; }
+.shop-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  font-size: 12px;
+}
+.shop-key {
+  display: inline-block;
+  width: 20px; height: 20px;
+  line-height: 20px;
+  text-align: center;
+  background: #ffd76a;
+  color: #1a1206;
+  font-weight: 800;
+  border-radius: 4px;
+}
+.shop-name { font-weight: 700; }
+.shop-desc { color: #9fb8d4; flex: 1; }
+.shop-cost { color: #ffd76a; font-weight: 700; }
+.shop-item.owned { opacity: 0.55; }
+.shop-item.owned .shop-cost { color: #7dff9a; }
+.shop-item.cant .shop-cost { color: #ff9a8a; }
+
+/* ---- touch scan button (touch devices only) ---- */
+#btn-scan {
+  display: none;
+  position: absolute;
+  right: 22px;
+  bottom: 90px;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 2px solid rgba(124, 196, 255, 0.7);
+  background: rgba(20, 60, 110, 0.55);
+  color: #bfe0ff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  z-index: 6;
+}
+@media (pointer: coarse) {
+  #btn-scan { display: block; }
+}
+
+/* ---- full screens ---- */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 5, 14, 0.55);
+  z-index: 10;
+}
+.panel {
+  max-width: 620px;
+  margin: 0 20px;
+  text-align: center;
+  background: rgba(4, 10, 24, 0.82);
+  border: 1px solid rgba(140, 180, 230, 0.3);
+  border-radius: 14px;
+  padding: 34px 40px 28px;
+}
+.kicker { font-size: 11px; letter-spacing: 0.28em; color: #8fb4d8; margin-bottom: 12px; }
+h1 {
+  font-size: 58px;
+  line-height: 0.95;
+  letter-spacing: 0.06em;
+  color: #fff;
+  text-shadow: 0 0 24px rgba(90, 169, 255, 0.65);
+  margin-bottom: 14px;
+}
+h2 { font-size: 38px; letter-spacing: 0.08em; color: #fff; margin-bottom: 12px; }
+.tagline { font-size: 15px; line-height: 1.55; color: #cfe0f5; margin-bottom: 14px; }
+.controls { font-size: 13px; line-height: 1.9; color: #9fb8d4; margin-bottom: 12px; }
+.controls b { color: #ffd76a; }
+.tip { font-size: 13px; line-height: 1.5; color: #8fb4d8; margin: 12px 0; }
+.stats { font-size: 15px; color: #ffd76a; font-weight: 700; margin: 10px 0 16px; }
+.big-btn {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 13px 34px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #1a1206;
+  background: linear-gradient(180deg, #ffd76a, #ffb347);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.big-btn:hover { filter: brightness(1.1); }
+.best { margin-top: 14px; font-size: 12px; letter-spacing: 0.18em; color: #7dff9a; }
+
+#selftest {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
