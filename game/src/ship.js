@@ -2,6 +2,7 @@
 // planets, and the slingshot — whip past a gravity well fast and you leave it faster than you
 // came in, with bonus data for flying well. Heat near the star burns the hull.
 import { WORLD_HALF } from './world.js';
+import { addLog } from './scan.js';
 
 export const SHIP = {
   THRUST: 260,
@@ -80,6 +81,23 @@ export function checkSlingshot(ship, system, onSlingshot) {
       onSlingshot(body === system.star ? system.star.name : body.name);
     }
   }
+}
+
+// The slingshot reward: chain wells within 8 seconds and the bonus multiplies — the
+// risk-reward heart of the game. Returns the data bonus paid out.
+export function applySlingshotReward(game, name) {
+  game.combo = game.comboTimer > 0 ? game.combo + 1 : 1;
+  game.comboTimer = 8;
+  const bonus = 25 * game.combo;
+  game.data += bonus;
+  game.score += bonus;
+  addLog(game.log, game.combo > 1
+    ? `SLINGSHOT around ${name}! COMBO x${game.combo} — +${bonus} data.`
+    : `SLINGSHOT around ${name}! +25 data.`, 'good');
+  game.effects.spawnText(game.ship.x, game.ship.y - 34, game.combo > 1 ? `SLINGSHOT! x${game.combo} +${bonus}` : 'SLINGSHOT! +25', '#ffd76a', 20);
+  game.effects.spawnBurst(game.ship.x, game.ship.y, '#ffd76a', 18, 200);
+  game.effects.flash = 1;
+  return bonus;
 }
 
 export function updateShip(ship, system, input, dt, events) {

@@ -170,7 +170,7 @@ export function createSystem(index, seed) {
       orbitR,
       angle: rng.angle(),
       orbitSpeed: (0.014 + rng.next() * 0.012) * (rng.chance(0.5) ? 1 : -1),
-      r: spec.type === 'gas giant' ? rng.int(64, 84) : rng.int(34, 56),
+      r: spec.type === 'gas giant' ? rng.int(72, 96) : rng.int(42, 64),
       ring: spec.type === 'gas giant' || rng.chance(0.22),
       surveyed: false,
       scanProgress: 0,
@@ -244,15 +244,16 @@ export function createSystem(index, seed) {
     active: false,
   };
 
-  // Nebula blobs for the backdrop, seeded per system.
+  // Nebula blobs for the backdrop, seeded per system. Strong enough to read as coloured
+  // clouds in a screenshot, not just a black field.
   const nebula = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 9; i++) {
     nebula.push({
       x: rng.range(-3200, 3200),
       y: rng.range(-3200, 3200),
-      r: rng.range(500, 1100),
-      color: rng.pick(['#3b2a6e', '#1e4a6e', '#6e2a4a', '#2a6e5a', '#6e4a1e']),
-      alpha: rng.range(0.14, 0.26),
+      r: rng.range(600, 1300),
+      color: rng.pick(['#3b2a6e', '#1e4a6e', '#6e2a4a', '#2a6e5a', '#6e4a1e', '#4a2a6e']),
+      alpha: rng.range(0.22, 0.38),
     });
   }
 

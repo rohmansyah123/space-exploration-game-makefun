@@ -3,7 +3,7 @@
 // game's own code. Also the ?selftest=1 harness: it drives the real update functions and
 // writes PASS/FAIL lines into #selftest for a headless check.
 import { createSystem, updateSystem } from './world.js';
-import { updateShip } from './ship.js';
+import { updateShip, applySlingshotReward } from './ship.js';
 import { updateScan, addLog } from './scan.js';
 
 export function stageShot(game, shot) {
@@ -12,17 +12,49 @@ export function stageShot(game, shot) {
   game.state = 'playing';
 
   if (shot === 'start') {
+    // HERO COVER: a gameplay moment, not a blank title. The ship is mid-slingshot past
+    // the star's gravity well, scanner locked on a ringed world, the log already telling
+    // a story. The title is a slim banner at the top; the game fills the frame.
     game.state = 'title';
-    // Frame the star off-centre so it glows beside the title panel, not behind it.
-    game.camera.x = system.star.x + 480;
-    game.camera.y = system.star.y + 140;
-    ship.x = system.station.x + 120;
-    ship.y = system.station.y + 40;
+    document.getElementById('screen-title').classList.add('compact');
+    const hero = system.planets.filter((p) => p.ring).sort((a, b) => a.orbitR - b.orbitR)[0] || system.planets[0];
+    const done = system.planets.filter((p) => p !== hero).slice(0, 2);
+    for (const planet of done) {
+      planet.surveyed = true;
+      planet.scanProgress = 1;
+    }
+    hero.scanProgress = 0.62;
+    game.scanTarget = hero;
+    game.data = 350;
+    game.score = 350;
+    game.time = 84;
+    ship.fuel = 72;
+    ship.hull = 88;
+    ship.x = hero.x - hero.r - 220;
+    ship.y = hero.y + 70;
+    ship.vx = 260;
+    ship.vy = -40;
+    ship.angle = Math.PI / 2;
+    ship.thrusting = true;
+    // Frame on the ship, below the title banner: ship centre-left, hero world right,
+    // the star's glow at an edge — never the midpoint, which lets the star fill the frame.
+    game.camera.x = ship.x + 40;
+    game.camera.y = ship.y - 140;
+    game.combo = 2;
+    game.comboTimer = 6;
+    game.effects.flash = 0.6;
+    game.effects.spawnBurst(ship.x - 30, ship.y + 40, '#ffb347', 12, 140);
+    addLog(game.log, 'SLINGSHOT around G-type star! COMBO x2 — +50 data.', 'good');
+    for (const planet of done) {
+      addLog(game.log, `Surveyed ${planet.name} — ${planet.desc} (+${planet.value} data)`, 'good');
+    }
+    addLog(game.log, 'LAUNCHED from Waystation Kestrel — survey the marked worlds.', 'info');
     return;
   }
 
   if (shot === 'survey') {
-    // Mid-flight in system 1: two worlds catalogued, a third in the crosshairs.
+    // Mid-flight in system 1: two worlds catalogued, a third in the crosshairs, the
+    // scanner already running and the slingshot flash still ringing.
     const done = system.planets.slice(0, 2);
     for (const planet of done) {
       planet.surveyed = true;
@@ -34,24 +66,29 @@ export function stageShot(game, shot) {
     ship.fuel = 72;
     ship.hull = 88;
     const target = system.planets[2];
+    target.scanProgress = 0.35;
+    game.scanTarget = target;
     ship.x = target.x - target.r - 190;
     ship.y = target.y + 60;
-    ship.vx = 40;
-    ship.vy = -12;
+    ship.vx = 240;
+    ship.vy = -60;
     ship.angle = Math.PI / 2;
     ship.thrusting = true;
     game.camera.x = ship.x;
     game.camera.y = ship.y;
-    addLog(game.log, 'Surveyed PELAGIA — A world ocean, deep and unmapped. (+100 data)', 'good');
-    addLog(game.log, 'Surveyed CINDER — Ferric deserts under a thin, rust-red sky. (+100 data)', 'good');
+    game.effects.flash = 0.5;
     addLog(game.log, 'SLINGSHOT around G-type star! +25 data.', 'good');
+    for (const planet of done) {
+      addLog(game.log, `Surveyed ${planet.name} — ${planet.desc} (+${planet.value} data)`, 'good');
+    }
     addLog(game.log, 'LAUNCHED from Waystation Kestrel — survey the marked worlds.', 'info');
     game.effects.spawnBurst(ship.x - 20, ship.y + 30, '#ffb347', 10, 120);
     return;
   }
 
   if (shot === 'scan') {
-    // The scanner locked on the system's anomaly, two-thirds through the sweep.
+    // The scanner locked on a ringed gas giant, two-thirds through the sweep, with the
+    // star glowing at the frame's edge — beam, rings and glow in one shot.
     const done = system.planets.slice(0, 1);
     for (const planet of done) {
       planet.surveyed = true;
@@ -62,17 +99,21 @@ export function stageShot(game, shot) {
     game.time = 47;
     ship.fuel = 81;
     ship.hull = 96;
-    const anomaly = system.anomaly;
-    anomaly.scanProgress = 0.62;
-    ship.x = anomaly.x - anomaly.r - 150;
-    ship.y = anomaly.y + 40;
+    // The scan target must not be the world already catalogued above.
+    const candidates = system.planets.filter((p) => p !== done[0]);
+    const giant = candidates.find((p) => p.type === 'gas giant') || candidates[1] || candidates[0];
+    giant.scanProgress = 0.62;
+    ship.x = giant.x - giant.r - 200;
+    ship.y = giant.y + 50;
     ship.vx = 0;
     ship.vy = 0;
     ship.angle = Math.PI / 2;
-    game.scanTarget = anomaly;
-    game.camera.x = ship.x;
-    game.camera.y = ship.y;
-    addLog(game.log, 'Surveyed BRUMA — A banded gas giant. Skim its clouds to scoop fuel. (+100 data)', 'good');
+    game.scanTarget = giant;
+    // Frame on the ship: giant right of centre, beam across the frame, the star's glow
+    // at an edge — the midpoint let the star swallow the shot.
+    game.camera.x = ship.x + 60;
+    game.camera.y = ship.y - 20;
+    addLog(game.log, `Surveyed ${done[0].name} — ${done[0].desc} (+${done[0].value} data)`, 'good');
     addLog(game.log, 'LAUNCHED from Waystation Kestrel — survey the marked worlds.', 'info');
     return;
   }
@@ -93,12 +134,15 @@ export function stageShot(game, shot) {
     game.time = 312;
     ship.fuel = 64;
     ship.hull = 92;
-    ship.x = sys.station.x + 120;
+    // Ship left of the station so the open warp gate glows clear of the victory panel.
+    ship.x = sys.station.x - 260;
     ship.y = sys.station.y + 40;
     game.camera.x = ship.x;
     game.camera.y = ship.y;
     game.state = 'victory';
-    addLog(game.log, 'Surveyed BLACK MONOLITH — A perfect slab, older than the star. (+250 data)', 'good');
+    game.effects.spawnBurst(sys.gate.x, sys.gate.y, '#7dffd9', 24, 160);
+    game.effects.flash = 0.4;
+    addLog(game.log, `Surveyed ${sys.anomaly.name} — ${sys.anomaly.desc} (+${sys.anomaly.value} data)`, 'good');
     addLog(game.log, 'WARP COMPLETE — welcome to THE LAST LIGHT.', 'good');
     return;
   }
@@ -159,6 +203,12 @@ export function runSelfTest(game, audio) {
   const beforeVx = ship.vx;
   updateShip(ship, game.system, 0, 0.5, { shield: false });
   check('gravity', ship.vx < beforeVx, `(vx ${beforeVx.toFixed(1)}->${ship.vx.toFixed(1)})`);
+
+  // 6. Slingshot combo: a second slingshot inside the window pays double.
+  const dataBefore = game.data;
+  const first = applySlingshotReward(game, 'G-type star');
+  const second = applySlingshotReward(game, 'G-type star');
+  check('combo', first === 25 && second === 50 && game.combo === 2, `(first +${first}, second +${second}, combo x${game.combo}, data ${dataBefore}->${game.data})`);
 
   const allPass = results.every((line) => line.startsWith('PASS'));
   const el = document.getElementById('selftest');

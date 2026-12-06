@@ -6,7 +6,7 @@
 import { createInput, ACTION } from './input.js';
 import { createAudio } from './audio.js';
 import { createSystem, updateSystem, WORLD_HALF } from './world.js';
-import { createShip, resetShip, updateShip, checkSlingshot } from './ship.js';
+import { createShip, resetShip, updateShip, checkSlingshot, applySlingshotReward } from './ship.js';
 import { createSurveyLog, addLog, nearestTarget, updateScan } from './scan.js';
 import { createEffects, createStarfield, drawGame } from './render.js';
 import { createHud, updateHud, showScreen, showGameOver, showVictory } from './hud.js';
@@ -36,6 +36,8 @@ function createGame(seed) {
     data: 0,
     score: 0,
     time: 0,
+    combo: 0,
+    comboTimer: 0,
     upgrades: JSON.parse(JSON.stringify(UPGRADES)),
     scanRate: 1,
     shield: false,
@@ -151,11 +153,7 @@ function updatePlaying(game, input, audio, dt, pollResult) {
   updateSystem(game.system, dt);
 
   checkSlingshot(game.ship, game.system, (name) => {
-    game.data += 25;
-    game.score += 25;
-    addLog(game.log, `SLINGSHOT around ${name}! +25 data.`, 'good');
-    game.effects.spawnText(game.ship.x, game.ship.y - 34, 'SLINGSHOT! +25', '#ffd76a', 20);
-    game.effects.spawnBurst(game.ship.x, game.ship.y, '#ffd76a', 18, 200);
+    applySlingshotReward(game, name);
     audio.slingshot();
   });
 
@@ -203,6 +201,12 @@ function updatePlaying(game, input, audio, dt, pollResult) {
 
   game.nearestUnsurveyed = nearestTarget(game.system, game.ship.x, game.ship.y)?.target ?? null;
   game.time += dt;
+
+  // Slingshot combo window decays; the chain breaks when it lapses.
+  if (game.comboTimer > 0) {
+    game.comboTimer -= dt;
+    if (game.comboTimer <= 0) game.combo = 0;
+  }
 
   // Camera follows the ship, clamped inside the world.
   const cam = game.camera;

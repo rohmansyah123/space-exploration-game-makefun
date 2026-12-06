@@ -9,6 +9,7 @@ export function createEffects() {
     particles: [],
     texts: [],
     shake: 0,
+    flash: 0,
     spawnBurst(x, y, color, count, speed = 160) {
       for (let i = 0; i < count; i++) {
         const a = Math.random() * Math.PI * 2;
@@ -51,6 +52,7 @@ export function createEffects() {
       }
       this.texts = this.texts.filter((t) => t.life > 0);
       if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 26);
+      if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 0.9);
     },
   };
 }
@@ -112,13 +114,28 @@ function drawStar(ctx, camera, system, time, w, h) {
   const sx = star.x - camera.x + w / 2;
   const sy = star.y - camera.y + h / 2;
   const flicker = 1 + Math.sin(time * 2.2) * 0.03;
-  const glow = ctx.createRadialGradient(sx, sy, star.r * 0.4, sx, sy, star.r * 3.4);
-  glow.addColorStop(0, star.glow + 'cc');
-  glow.addColorStop(0.35, star.glow + '44');
+  // Corona rays: thin spikes so the star reads as a star, not a washed-out blob.
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.rotate(time * 0.05);
+  ctx.strokeStyle = star.glow + '55';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const len = star.r * (1.9 + (i % 2) * 0.55);
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * star.r * 1.05, Math.sin(a) * star.r * 1.05);
+    ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+    ctx.stroke();
+  }
+  ctx.restore();
+  const glow = ctx.createRadialGradient(sx, sy, star.r * 0.4, sx, sy, star.r * 2.6);
+  glow.addColorStop(0, star.glow + 'bb');
+  glow.addColorStop(0.4, star.glow + '33');
   glow.addColorStop(1, star.glow + '00');
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(sx, sy, star.r * 3.4, 0, Math.PI * 2);
+  ctx.arc(sx, sy, star.r * 2.6, 0, Math.PI * 2);
   ctx.fill();
   const body = ctx.createRadialGradient(sx - star.r * 0.25, sy - star.r * 0.25, star.r * 0.1, sx, sy, star.r * flicker);
   body.addColorStop(0, '#ffffff');
@@ -140,6 +157,49 @@ function drawStar(ctx, camera, system, time, w, h) {
   ctx.font = '11px "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('☀ ' + star.name.toUpperCase(), sx, sy - star.heatR - 10);
+}
+
+// Faint orbit paths: the system's structure reads at a glance, and the map of space
+// stops looking like empty black.
+function drawOrbitRings(ctx, camera, system, w, h) {
+  const cx = system.star.x - camera.x + w / 2;
+  const cy = system.star.y - camera.y + h / 2;
+  ctx.strokeStyle = 'rgba(140,180,230,0.10)';
+  ctx.lineWidth = 1;
+  for (const planet of system.planets) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, planet.orbitR, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(217,179,255,0.10)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, system.anomaly.orbitR, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+// Gravity-well rings: the dashed gold circles where a slingshot happens. The game's
+// signature mechanic is visible before the ship ever touches it.
+function drawGravityWells(ctx, camera, system, time, w, h) {
+  const bodies = [system.star, ...system.planets.filter((p) => p.type === 'gas giant')];
+  for (const body of bodies) {
+    const bx = body.x - camera.x + w / 2;
+    const by = body.y - camera.y + h / 2;
+    const ringR = body.r * 3.2;
+    if (bx < -ringR - 40 || bx > w + ringR + 40 || by < -ringR - 40 || by > h + ringR + 40) continue;
+    ctx.strokeStyle = 'rgba(255,215,106,0.32)';
+    ctx.setLineDash([4, 12]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(bx, by, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const sx = system.star.x - camera.x + w / 2;
+  const sy = system.star.y - camera.y + h / 2;
+  ctx.fillStyle = 'rgba(255,215,106,0.65)';
+  ctx.font = '10px "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('GRAVITY WELL · SLINGSHOT', sx, sy + system.star.r * 3.2 + 16);
 }
 
 function drawPlanet(ctx, camera, planet, time, w, h) {
@@ -269,7 +329,7 @@ function drawStation(ctx, camera, station, gate, time, w, h) {
     ctx.fillStyle = '#7dffd9';
     ctx.font = 'bold 13px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('WARP GATE OPEN', gx, gy - gate.r - 16);
+    ctx.fillText('WARP GATE OPEN', gx, gy + gate.r + 26);
   }
 }
 
@@ -281,7 +341,7 @@ function drawAsteroids(ctx, camera, asteroids, time, w, h) {
     ctx.save();
     ctx.translate(sx, sy);
     ctx.rotate(rock.rot);
-    ctx.fillStyle = '#7a6a58';
+    ctx.fillStyle = '#8a7a66';
     ctx.beginPath();
     const points = 8;
     for (let i = 0; i < points; i++) {
@@ -294,7 +354,10 @@ function drawAsteroids(ctx, camera, asteroids, time, w, h) {
     }
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#9a8874';
+    ctx.strokeStyle = 'rgba(220,200,170,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#a89a82';
     ctx.beginPath();
     ctx.arc(-rock.r * 0.25, -rock.r * 0.2, rock.r * 0.22, 0, Math.PI * 2);
     ctx.fill();
@@ -305,6 +368,23 @@ function drawAsteroids(ctx, camera, asteroids, time, w, h) {
 function drawShip(ctx, camera, ship, time, w, h) {
   const sx = ship.x - camera.x + w / 2;
   const sy = ship.y - camera.y + h / 2;
+  // Speed streaks: short fading dashes behind the ship along its velocity, so motion
+  // and speed read even in a still screenshot.
+  const speed = Math.hypot(ship.vx, ship.vy);
+  if (speed > 90) {
+    const nx = -ship.vx / speed;
+    const ny = -ship.vy / speed;
+    for (let i = 0; i < 4; i++) {
+      const d = 26 + i * 22;
+      const len = 26 - i * 5;
+      ctx.strokeStyle = `rgba(180,220,255,${0.5 - i * 0.11})`;
+      ctx.lineWidth = 2.5 - i * 0.4;
+      ctx.beginPath();
+      ctx.moveTo(sx + nx * d, sy + ny * d);
+      ctx.lineTo(sx + nx * (d + len), sy + ny * (d + len));
+      ctx.stroke();
+    }
+  }
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(ship.angle);
@@ -486,6 +566,21 @@ function drawMinimap(ctx, camera, system, ship, w, h) {
   ctx.fillText(system.name, mx + 8, my + 14);
 }
 
+function drawSlingshotFlash(ctx, camera, ship, flash, w, h) {
+  if (flash <= 0) return;
+  const sx = ship.x - camera.x + w / 2;
+  const sy = ship.y - camera.y + h / 2;
+  const progress = 1 - flash;
+  for (let i = 0; i < 2; i++) {
+    const r = 30 + progress * 130 + i * 26;
+    ctx.strokeStyle = `rgba(255,215,106,${flash * (0.7 - i * 0.3)})`;
+    ctx.lineWidth = 3 - i;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
 export function drawGame(ctx, game, camera, time) {
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
@@ -494,13 +589,16 @@ export function drawGame(ctx, game, camera, time) {
   const cam = { x: camera.x + shakeX, y: camera.y + shakeY };
 
   drawBackground(ctx, cam, game.system, game.starfield, time, w, h);
+  drawOrbitRings(ctx, cam, game.system, w, h);
   drawStar(ctx, cam, game.system, time, w, h);
+  drawGravityWells(ctx, cam, game.system, time, w, h);
   for (const planet of game.system.planets) drawPlanet(ctx, cam, planet, time, w, h);
   drawAnomaly(ctx, cam, game.system.anomaly, time, w, h);
   drawStation(ctx, cam, game.system.station, game.system.gate, time, w, h);
   drawAsteroids(ctx, cam, game.system.asteroids, time, w, h);
   if (game.scanTarget) drawScanBeam(ctx, cam, game.ship, game.scanTarget, time, w, h);
   drawShip(ctx, cam, game.ship, time, w, h);
+  drawSlingshotFlash(ctx, cam, game.ship, game.effects.flash, w, h);
   drawEffects(ctx, cam, game.effects, w, h);
   drawEdgeArrow(ctx, cam, game.nearestUnsurveyed, w, h);
   drawMinimap(ctx, cam, game.system, game.ship, w, h);

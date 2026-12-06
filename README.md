@@ -10,10 +10,11 @@ slingshot boosts, mind your fuel and hull, buy upgrades at the waystation, and w
 
 What makes it different: navigation *is* the game. The star and the gas giants pull at your
 ship, so every route is a decision — whip past a gravity well for a slingshot boost and bonus
-data, or play it safe and burn fuel. Each of the five systems is procedurally grown from its
-seed with its own star, planets, hazards and one rare anomaly, and the systems further from
-home are richer and more dangerous. Data you catalogue buys better tanks, a faster scanner
-and shield plating at the waystation.
+data, or play it safe and burn fuel. Chain wells within 8 seconds and the bonus multiplies
+(COMBO x2, x3…), so the boldest route pays the most. Each of the five systems is procedurally
+grown from its seed with its own star, planets, hazards and one rare anomaly, and the systems
+further from home are richer and more dangerous. Data you catalogue buys better tanks, a faster
+scanner and shield plating at the waystation.
 
 ## Run it
 

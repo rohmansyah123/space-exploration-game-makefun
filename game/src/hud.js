@@ -6,6 +6,7 @@ export function createHud() {
   return {
     data: $('stat-data'),
     score: $('stat-score'),
+    combo: $('stat-combo'),
     system: $('stat-system'),
     time: $('stat-time'),
     fuelBar: $('fuel-bar'),
@@ -46,6 +47,11 @@ export function updateHud(hud, game) {
   hud.fuelBar.style.width = `${fuelPct}%`;
   hud.fuelBar.classList.toggle('low', fuelPct < 25);
   hud.fuelText.textContent = `${fuelPct}%`;
+
+  // Slingshot combo badge under the score: the chain is the game's bragging right.
+  const showCombo = game.combo > 1 && game.comboTimer > 0;
+  hud.combo.textContent = showCombo ? `×${game.combo} COMBO · ${Math.ceil(game.comboTimer)}s` : '';
+  hud.combo.classList.toggle('hidden', !showCombo);
 
   const hullPct = Math.max(0, Math.round((ship.hull / ship.hullMax) * 100));
   hud.hullBar.style.width = `${hullPct}%`;
